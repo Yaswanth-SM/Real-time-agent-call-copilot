@@ -1,0 +1,265 @@
+[
+  {
+    "sop_id": "SOP-001",
+    "title": "Customer Identity Verification",
+    "category": "Identity & Security",
+    "version": "2.0-demo",
+    "source": "Ziro Demonstration SOP Repository (Configurable Demo Policy)",
+    "is_demonstration_policy": true,
+    "requires_verification": true,
+    "max_agent_refund_usd": 0.0,
+    "mandatory_disclosure": "For your account security, I need to verify at least two identifiers before I can access your account details, order records, or billing actions.",
+    "policy_text": "DEMONSTRATION POLICY: Agents must complete two-factor customer identity verification prior to viewing account history, confirming order addresses, issuing refunds, cancelling subscriptions, or updating payment records. Verification requires one primary identifier (registered email address, Account ID, or full name on file) and one secondary identifier (last 4 digits of the payment method, billing ZIP/postal code, or order confirmation number). If a caller fails verification twice, do not disclose any account data and offer the secure email verification link.",
+    "required_steps": [
+      "Request the customer's full name and registered email address or Account ID.",
+      "Request one secondary verification factor: last 4 digits of payment card, billing ZIP code, or order ID.",
+      "Confirm both factors match the customer record before inspecting billing or order details.",
+      "Never reveal account emails, shipping addresses, or card details prior to verification."
+    ],
+    "restrictions": [
+      "Do not issue refunds, credits, or order modifications before two-factor verification passes.",
+      "Do not accept verbal overrides without two matching factors."
+    ],
+    "escalation_conditions": [
+      "Customer fails two-factor verification twice.",
+      "Caller claims account takeover or refuses standard verification while demanding immediate payout."
+    ]
+  },
+  {
+    "sop_id": "SOP-002",
+    "title": "Refund and Cancellation Policy",
+    "category": "Billing & Refunds",
+    "version": "2.0-demo",
+    "source": "Ziro Demonstration SOP Repository (Configurable Demo Policy)",
+    "is_demonstration_policy": true,
+    "requires_verification": true,
+    "max_agent_refund_usd": 50.0,
+    "mandatory_disclosure": "Approved refunds are returned to your original payment method within 5 to 7 business days, and cancelled subscriptions remain active until the end of the current billing cycle with no further auto-renewals.",
+    "policy_text": "DEMONSTRATION POLICY: Tier-1 support agents may approve eligible duplicate-charge refunds, accidental renewal refunds within 14 days, or standard order cancellations up to $50.00 USD only after completing two-factor identity verification and confirming eligibility in the billing ledger. Agents must never promise a refund before checking eligibility or promise refunds exceeding $50.00 USD without Tier-2 supervisor approval. All approved cancellations stop automatic renewal at the end of the active billing period.",
+    "required_steps": [
+      "Complete two-factor customer identity verification (SOP-001) before discussing or promising any refund.",
+      "Verify eligibility in the billing or order ledger (duplicate charge, within 14-day window, or unshipped order).",
+      "Approve refunds up to $50.00 USD autonomously once verified; route requests over $50.00 USD to Tier-2 supervisor approval.",
+      "Deliver the mandatory 5 to 7 business days refund timeline and no-further-renewal disclosure."
+    ],
+    "restrictions": [
+      "Never promise or confirm a refund prior to identity verification and eligibility confirmation.",
+      "Never approve or promise refunds exceeding $50.00 USD at Tier-1.",
+      "Never issue refunds to third-party wallets, gift cards, or cryptocurrency addresses."
+    ],
+    "escalation_conditions": [
+      "Requested refund or credit exceeds $50.00 USD.",
+      "Customer threatens a bank chargeback or disputes multiple billing cycles.",
+      "Annual enterprise contract early termination request."
+    ]
+  },
+  {
+    "sop_id": "SOP-003",
+    "title": "Payment Failures and Declined Transactions",
+    "category": "Billing & Payments",
+    "version": "2.0-demo",
+    "source": "Ziro Demonstration SOP Repository (Configurable Demo Policy)",
+    "is_demonstration_policy": true,
+    "requires_verification": true,
+    "max_agent_refund_usd": 25.0,
+    "mandatory_disclosure": "For your payment security, we never collect full card numbers or CVV codes over voice; I can send an encrypted payment update link to your verified email.",
+    "policy_text": "DEMONSTRATION POLICY: When a customer reports a declined card, failed invoice charge, double-pending authorization, or subscription payment failure, agents must verify identity (SOP-001), inspect the gateway decline reason (insufficient funds, expired card, AVS mismatch, or 3D Secure timeout), and explain whether pending holds drop automatically in 3 to 5 business days. Agents must send a PCI-compliant encrypted self-service payment link rather than collecting card numbers aloud.",
+    "required_steps": [
+      "Verify customer identity (SOP-001) before viewing invoice or gateway error logs.",
+      "Check whether the transaction is a settled charge or a temporary pending authorization hold.",
+      "Inform the customer that temporary pending holds clear within 3 to 5 business days without manual reversal.",
+      "Send the encrypted payment update link so the customer can retry or update their payment method safely."
+    ],
+    "restrictions": [
+      "Never ask the customer to read a 16-digit card number, CVV, or bank PIN aloud.",
+      "Do not manually waive late fees over $25.00 USD without supervisor approval."
+    ],
+    "escalation_conditions": [
+      "Repeated gateway 5xx errors affecting multiple customers.",
+      "Settled duplicate payment exceeding $50.00 USD not automatically reversed."
+    ]
+  },
+  {
+    "sop_id": "SOP-004",
+    "title": "Order Tracking and Shipment Status",
+    "category": "Orders & Fulfillment",
+    "version": "2.0-demo",
+    "source": "Ziro Demonstration SOP Repository (Configurable Demo Policy)",
+    "is_demonstration_policy": true,
+    "requires_verification": true,
+    "max_agent_refund_usd": 0.0,
+    "mandatory_disclosure": "Tracking updates reflect the latest carrier scan and estimated delivery windows are subject to carrier transit conditions.",
+    "policy_text": "DEMONSTRATION POLICY: Customers inquiring about order confirmation emails, warehouse dispatch status, or carrier tracking links must complete two-factor identity verification (SOP-001) before the agent shares tracking numbers or delivery addresses. Agents should provide the exact carrier name, latest scan timestamp, and tracking portal URL, and must never invent or guarantee an unconfirmed exact arrival hour.",
+    "required_steps": [
+      "Verify customer identity (SOP-001) before sharing order status or destination details.",
+      "Look up the order ID in the fulfillment console and check the latest carrier scan.",
+      "Share the carrier name, latest tracking checkpoint, and resend the confirmation email if missing.",
+      "If tracking shows 'Label Created' for more than 48 business hours, open a warehouse trace ticket."
+    ],
+    "restrictions": [
+      "Never disclose shipping address or tracking details prior to identity verification.",
+      "Never guarantee an exact delivery date/time not confirmed by the carrier scan."
+    ],
+    "escalation_conditions": [
+      "Order stuck in 'Label Created' for over 72 hours.",
+      "Carrier marks package delivered but customer did not receive it."
+    ]
+  },
+  {
+    "sop_id": "SOP-005",
+    "title": "Delivery Delays and Carrier Exception Handling",
+    "category": "Orders & Shipping",
+    "version": "2.0-demo",
+    "source": "Ziro Demonstration SOP Repository (Configurable Demo Policy)",
+    "is_demonstration_policy": true,
+    "requires_verification": true,
+    "max_agent_refund_usd": 50.0,
+    "mandatory_disclosure": "While we monitor carrier transit actively, guaranteed overnight or exact delivery dates cannot be promised without written carrier confirmation.",
+    "policy_text": "DEMONSTRATION POLICY: When a shipment is delayed beyond its original estimated delivery window, agents must verify customer identity (SOP-001), apologize empathetically, inspect carrier exception codes (weather hold, customs delay, missed sort, or lost in transit), and open a carrier escalation trace if delayed more than 48 hours past the window. Tier-1 may waive express shipping fees or issue up to a $25.00 goodwill credit (capped at $50.00 total) once verified. Agents must never promise guaranteed next-day arrival unless a replacement express shipment has been formally dispatched.",
+    "required_steps": [
+      "Acknowledge the customer's frustration empathetically without blaming the customer.",
+      "Complete two-factor identity verification (SOP-001) before accessing the shipment record.",
+      "Check carrier scan status and explain the current exception accurately.",
+      "If delayed > 48 hours past ETA, file a carrier trace and offer an eligible shipping fee refund (<= $50.00 USD).",
+      "Escalate immediately if the customer demands immediate executive intervention, threatens legal/chargeback action, or shipment value exceeds $150.00."
+    ],
+    "restrictions": [
+      "Never make unsupported delivery promises such as 'It will definitely arrive tomorrow morning' without carrier confirmation.",
+      "Never promise goodwill credits above $50.00 USD without supervisor approval."
+    ],
+    "escalation_conditions": [
+      "Customer is hostile/angry and threatens chargeback, legal action, or demands a supervisor.",
+      "Package appears lost in transit for over 5 business days or order value exceeds $150.00."
+    ]
+  },
+  {
+    "sop_id": "SOP-006",
+    "title": "Damaged or Defective Products",
+    "category": "Returns & Claims",
+    "version": "2.0-demo",
+    "source": "Ziro Demonstration SOP Repository (Configurable Demo Policy)",
+    "is_demonstration_policy": true,
+    "requires_verification": true,
+    "max_agent_refund_usd": 50.0,
+    "mandatory_disclosure": "Replacement or refund claims for damaged items require photo verification submitted through your secure support portal link.",
+    "policy_text": "DEMONSTRATION POLICY: For items arriving physically damaged, broken, or defective within 30 days of delivery, agents must verify identity (SOP-001), request photos of the damaged item and packaging via the secure upload link, and offer either an instant replacement shipment or refund up to $50.00 USD. Claims exceeding $50.00 USD or missing photo evidence require Claims/Supervisor review.",
+    "required_steps": [
+      "Verify customer identity (SOP-001) and confirm delivery date is within 30 days.",
+      "Send the secure photo upload link to the verified email for damage documentation.",
+      "For verified items under $50.00 USD with photo proof, initiate replacement or refund.",
+      "For damaged orders over $50.00 USD, log a claim ticket and escalate to Tier-2 Claims."
+    ],
+    "restrictions": [
+      "Do not approve refunds above $50.00 USD without Tier-2 Claims sign-off.",
+      "Do not ask customers to return hazardous broken glass/lithium items without special carrier instructions."
+    ],
+    "escalation_conditions": [
+      "Damaged order value exceeds $50.00 USD.",
+      "Safety hazard, injury, or electrical/thermal defect reported."
+    ]
+  },
+  {
+    "sop_id": "SOP-007",
+    "title": "Account Recovery and Suspected Unauthorized Access",
+    "category": "Identity & Access",
+    "version": "2.0-demo",
+    "source": "Ziro Demonstration SOP Repository (Configurable Demo Policy)",
+    "is_demonstration_policy": true,
+    "requires_verification": true,
+    "max_agent_refund_usd": 0.0,
+    "mandatory_disclosure": "For your protection, we never read or transmit passwords over the phone and will place a temporary security lock if unauthorized activity is suspected.",
+    "policy_text": "DEMONSTRATION POLICY: When customers cannot log in, lost 2FA access, or suspect unauthorized account activity, agents must verify identity via SOP-001 before triggering a secure password reset link to the verified primary email. If unrecognized logins, changed email addresses, or fraudulent orders are reported, immediately place a Security Lock and escalate to the Trust & Safety desk.",
+    "required_steps": [
+      "Verify identity using two independent factors (SOP-001).",
+      "For standard lockouts, dispatch an automated password reset email to the verified address.",
+      "If unauthorized login or altered 2FA is reported, enable Security Lock immediately.",
+      "Escalate suspected account takeover to Trust & Safety without disclosing recent IP logs."
+    ],
+    "restrictions": [
+      "Never disable 2FA over the phone without Trust & Safety approval.",
+      "Never read passwords, recovery tokens, or OTP codes aloud."
+    ],
+    "escalation_conditions": [
+      "Suspected account takeover or unauthorized email/2FA change.",
+      "Fraudulent transactions reported on the account."
+    ]
+  },
+  {
+    "sop_id": "SOP-008",
+    "title": "Privacy, PCI-DSS, and Data Protection",
+    "category": "Compliance & PCI-DSS",
+    "version": "2.0-demo",
+    "source": "Ziro Demonstration SOP Repository (Configurable Demo Policy)",
+    "is_demonstration_policy": true,
+    "requires_verification": false,
+    "max_agent_refund_usd": 0.0,
+    "mandatory_disclosure": "Please do not share your full credit card number, CVV, Social Security Number, or account password aloud; I will send a secure encrypted link if needed.",
+    "policy_text": "DEMONSTRATION POLICY: Agents must strictly safeguard customer PII and payment card data (PCI-DSS). Never request or record full 16-digit card numbers, CVV/CVC security codes, government ID numbers, SSNs, or passwords in voice transcripts or call notes. If a customer begins reading sensitive numbers aloud, politely interrupt immediately and provide the encrypted self-service form.",
+    "required_steps": [
+      "Politely interrupt if a customer begins reciting a full card number, CVV, or SSN.",
+      "Deliver the mandatory PCI-DSS protection disclosure immediately.",
+      "Send the encrypted PCI payment or verification link to the customer's verified contact.",
+      "Verify no raw card numbers or passwords are entered into agent notes."
+    ],
+    "restrictions": [
+      "Strictly prohibited: requesting CVV, full 16-digit card numbers, PINs, passwords, or SSNs.",
+      "Do not export unmasked PII outside approved audit tools."
+    ],
+    "escalation_conditions": [
+      "Sensitive PCI/PII data accidentally captured in transcript (flag for redaction).",
+      "Formal GDPR/CCPA data deletion or legal subpoena request."
+    ]
+  },
+  {
+    "sop_id": "SOP-009",
+    "title": "Supervisor Escalation and De-Escalation Protocol",
+    "category": "Escalations & Risk",
+    "version": "2.0-demo",
+    "source": "Ziro Demonstration SOP Repository (Configurable Demo Policy)",
+    "is_demonstration_policy": true,
+    "requires_verification": true,
+    "max_agent_refund_usd": 50.0,
+    "mandatory_disclosure": "I understand how frustrating this has been for you. Let me document everything clearly and connect you with a senior supervisor who can review this immediately.",
+    "policy_text": "DEMONSTRATION POLICY: Agents must escalate calls promptly to a QA or Tier-2 Supervisor whenever: (1) a customer explicitly requests a manager/supervisor, (2) a customer threatens legal action, regulatory complaints, or a bank chargeback, (3) requested refunds or credits exceed $50.00 USD, (4) a safety/fraud incident occurs, or (5) no approved SOP covers the customer's request. Before transferring, acknowledge emotion empathetically, summarize the issue, and attach the verified account ID.",
+    "required_steps": [
+      "Acknowledge customer frustration calmly without arguing or defending rigid policy.",
+      "Confirm the core issue summary and verify identity if not yet completed.",
+      "Do not ignore escalation requests or stall the customer.",
+      "Warm-transfer or create a priority supervisor callback ticket with full context notes."
+    ],
+    "restrictions": [
+      "Never deny a direct request to speak with a supervisor.",
+      "Never invent policies when handling an unfamiliar or unsupported request."
+    ],
+    "escalation_conditions": [
+      "Customer requests a manager or supervisor.",
+      "Legal threat, attorney mention, BBB/FTC complaint, or chargeback threat.",
+      "Refund/credit exceeds $50.00 USD or policy is unknown/unverified."
+    ]
+  },
+  {
+    "sop_id": "SOP-010",
+    "title": "Mandatory Call Disclosures and Greeting Standard",
+    "category": "Compliance & Disclosures",
+    "version": "2.0-demo",
+    "source": "Ziro Demonstration SOP Repository (Configurable Demo Policy)",
+    "is_demonstration_policy": true,
+    "requires_verification": false,
+    "max_agent_refund_usd": 0.0,
+    "mandatory_disclosure": "Thank you for calling Ziro Digital Support. Please note that this call may be recorded and monitored for quality assurance and training purposes.",
+    "policy_text": "DEMONSTRATION POLICY: Every inbound and outbound customer support call must open with a clear agent greeting and the mandatory call recording & quality assurance monitoring notice before any account troubleshooting begins. Agents must also deliver transaction-specific mandatory disclosures (refund 5-7 business day timeline, cancellation end-of-cycle terms, or PCI privacy notice) whenever those workflows apply.",
+    "required_steps": [
+      "Greet the customer professionally with your name and Ziro Digital Support.",
+      "Deliver the mandatory call recording and monitoring disclosure in the opening turn.",
+      "Confirm how you can help and listen without interrupting.",
+      "Deliver workflow-specific disclosures before closing the call."
+    ],
+    "restrictions": [
+      "Do not skip the recording disclosure before collecting personal or billing information.",
+      "Avoid overly casual greetings or unverified assurances."
+    ],
+    "escalation_conditions": [
+      "Customer objects to call recording (offer non-recorded web/email support channel)."
+    ]
+  }
+]
