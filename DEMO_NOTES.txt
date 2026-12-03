@@ -1,0 +1,199 @@
+================================================================================
+ZIRO AI - REAL-TIME AGENT CALL COPILOT
+DEMO SCRIPT, ARCHITECTURE WALKTHROUGH & TESTING NOTES (NOTEPAD GUIDE)
+================================================================================
+
+--------------------------------------------------------------------------------
+PART 1: HOW THE AGENT WORKS (STEP BY STEP)
+--------------------------------------------------------------------------------
+
+1. WHAT COMES IN (INPUT)
+   - A single finalized speech-to-text transcript chunk arrives as a
+     TranscriptChunkEvent (src/models.py) with:
+       * speaker: "Customer" or "Agent"
+       * text: the spoken utterance
+       * timestamp & unique chunk_id
+       * is_final: True (partial/interim STT fragments are ignored)
+   - Sources:
+       * Manual transcript input box in the Streamlit Agent Copilot UI (app.py)
+       * Built-in 3 Demo Presets (src/scenarios.py)
+       * Future live audio gateway via WebSocketSTTAdapter
+         (src/streaming/websocket_adapter.py) using asyncio.Queue.
+
+2. WHAT IT DECIDES (ROUTING & DECISION LOGIC in src/engine/processor.py)
+   - Step A (Deduplication): Checks if chunk_id was already seen. Prior turns
+     are NEVER reprocessed (reprocessed_prior_turns = 0).
+   - Step B (Compliance Check on Every Turn): Runs deterministic Python rules in
+     ComplianceMonitor.evaluate_turn() (src/compliance/monitor.py) to track:
+       * Was the mandatory recording notice given? (SOP-010 / COMP-001)
+       * Were 2 identity verification factors collected? (SOP-001 / COMP-002)
+       * Did the agent promise > $50 Tier-1 refund limit? (SOP-002 / COMP-003)
+       * Was any full card number / CVV / SSN spoken? (SOP-008 / COMP-005)
+       * Did the customer trigger escalation (angry/lawyer/chargeback)? (RISK-001)
+   - Step C (Speaker Branching):
+       * If speaker == "Agent": Skips unnecessary RAG/LLM calls, reuses active
+         SOPs (sop_cache_hit = True), updates disclosure status ("Delivered"),
+         and if a compliance rule was broken, immediately outputs a corrective
+         action and compliant alternative sentence.
+       * If speaker == "Customer":
+           - If it is just a 2FA reply (e.g., email + last 4 digits), keeps the
+             existing issue SOP active instead of overwriting context.
+           - Otherwise, queries ChromaDB for relevant SOPs.
+   - Step D (Safe-Failure Gate):
+       * If ChromaDB returns no match >= 0.30 similarity OR detects out-of-scope
+         topics (e.g., Bitcoin/HIPAA hardware), the agent REFUSES to call Gemini
+         and displays: "No verified SOP found. Please consult a supervisor."
+       * If Gemini API fails, times out (8.0s), or has no key, it triggers
+         Safe-Failure Mode, sets state to "Failed", withholds unverified AI
+         text, and shows the retrieved SOP steps for manual lookup.
+
+3. WHICH TOOLS / APIS IT CALLS
+   - Local Compliance Rule Engine: ComplianceMonitor (Python regex + state machine,
+     runs in < 2 ms, zero API cost).
+   - Local Vector Database + Embeddings:
+       * ChromaDB (src/rag/sop_store.py) storing 30 semantic chunks from 10 SOPs
+         (data/sops/ziro_support_sops.json).
+       * SentenceTransformers "all-MiniLM-L6-v2" (src/rag/embeddings.py) to
+         convert utterances into 384-dim cosine vectors (~13-20 ms per lookup).
+   - Large Language Model API:
+       * Google Gemini ("gemini-3.5-flash-lite") via official google-genai async
+         SDK (client.aio.models.generate_content) with Pydantic structured JSON
+         output (response_schema) and 1 retry on transient 429/5xx errors.
+   - High-Resolution Monotonic Timer:
+       * Python time.perf_counter() measuring exact SOP retrieval ms, AI
+         processing ms, and total turn ms.
+
+4. WHAT IT PRODUCES (OUTPUT)
+   - Live Agent Copilot Feed (3 columns in src/ui/pages.py):
+       * Detected Customer Intent, Emotion, Urgency, Confidence, & Issue Summary
+       * Recommended Next Action
+       * Exact Suggested Agent Response (with Copy Response button)
+       * Mandatory Compliance Phrase + Delivered/Pending/Overdue status
+       * Retrieved SOP Steps & similarity score
+       * Risk Level, Escalation Status, & Mid-Call Compliance Flags
+       * Real measured latency strip (SOP ms, AI ms, Total ms vs 1500 ms target)
+   - On Call Termination ("End Call" button):
+       * QAEvaluator.build_post_call_report() (src/engine/qa_evaluator.py)
+         auto-generates a Post-Call Summary, Disposition Code (e.g.,
+         RESOLVED-COMPLIANT, PENDING-COMPLIANCE, ESC-SUPERVISOR), Quality Score
+         (/100), Missed Verification Steps, and downloadable JSON QA report.
+
+
+--------------------------------------------------------------------------------
+PART 2: 2 TO 3 MINUTE DEMO SCRIPT (WHAT TO SHOW FIRST & WHAT TO SAY)
+--------------------------------------------------------------------------------
+Goal: Cover the Problem Statement + Core Copilot + Both Extra Credits in ~2:45.
+
+[0:00 - 0:25] INTRO & PROBLEM STATEMENT (Screen: Empty "Agent Copilot" View)
+- Point to the 3-column dark dashboard (Left: Live Transcript, Center: AI
+  Copilot Feed, Right: SOP & Compliance Monitor).
+- Say:
+  "New support agents waste time searching complex SOPs during live calls,
+   leading to long hold times, missed compliance disclosures, and high AHT.
+   Ziro AI listens to chunked Customer/Agent transcript turns in real time,
+   retrieves approved SOPs from ChromaDB, uses Gemini for intent and phrasing,
+   and supports QA supervisors."
+- Point out that on a fresh call, everything genuinely starts at 0 Turns and
+  "Waiting for input" (no fake pre-filled metrics).
+
+[0:25 - 1:15] LIVE CORE FLOW + EXTRA CREDIT #1 (MID-CALL COMPLIANCE FLAG)
+- Open "Quick Demo Presets", pick "2. Missing Identity Verification (Extra Credit)",
+  and click "Step Turn" one turn at a time:
+  1) Step Turn 1 (Agent opening with recording notice):
+     - Point to Right column -> Mandatory Compliance Phrase turns GREEN "Delivered".
+  2) Step Turn 2 (Customer: "I need a $35 refund for an accidental renewal..."):
+     - Point to Center column: Gemini detects Intent ("Refund Request"), Emotion,
+       Urgency, Recommended Next Action ("Verify 2-factor identity first"), and
+       Exact Suggested Agent Response (click "Copy Response" to show it works).
+     - Point to Right column: ChromaDB retrieved SOP-002 (Refund & Cancellation)
+       with similarity score and exact steps.
+     - Point to Measured Latency: SOP ~15-35 ms, AI time, Total turn time.
+  3) Step Turn 3 (Agent mistakenly says: "I will process your $35 refund right away"):
+     - Point immediately to Right column -> RED CRITICAL flag "COMP-002: Missing
+       Two-Factor Identity Verification" BEFORE the call ends!
+     - Say: "That's Extra Credit #1: catching a non-compliant refund promise
+       in real time mid-call and giving the agent a compliant replacement script."
+
+[1:15 - 1:55] EXTRA CREDIT #2 (AUTO POST-CALL SUMMARY) + QA SUPERVISOR VIEW
+- Click "End Call" on the left panel.
+- Show the bottom banner: Auto-Generated Post-Call Summary & Disposition Code
+  ("PENDING-COMPLIANCE") + Download JSON button.
+- Say: "That's Extra Credit #2: eliminating manual after-call wrap-up work."
+- Switch sidebar radio to "QA Supervisor":
+  - Show QA Score (/100), Quality Rubric bars, Missed Verification Steps,
+    Disposition Code, Conversation History table, and Per-Turn Latency chart.
+
+[1:55 - 2:45] SAFE FAILURE DEMO (BAD INPUT + TOOL ERROR) + CLOSING
+- Switch back to "Agent Copilot" and click "New Call" -> "Start Call".
+- Safe Failure Case A (Bad / Unknown Policy Input):
+  - Select "Customer", type:
+    "Can you refund me in Bitcoin for an expired hardware dongle under HIPAA BAA?"
+  - Click "Send Transcript Chunk".
+  - Show the RED Safe-Failure card: "No verified SOP found. Please consult a
+    supervisor." Explain: "Instead of letting Gemini hallucinate a fake Bitcoin
+    policy, ChromaDB similarity gating blocks LLM generation and escalates."
+- Safe Failure Case B (Gemini API Tool Error):
+  - Check "Simulate Gemini API Failure" in the sidebar, type:
+    "My package delivery is 5 days late!" and click "Send Transcript Chunk".
+  - Show that State becomes "Failed", unverified AI text is withheld, and
+    ChromaDB STILL surfaces SOP-005 steps so the agent is never stuck.
+- Close: "All core logic is verified by 13 pytest tests, and WebSocketSTTAdapter
+  is ready to plug into live speech-to-text streams. Thank you!"
+
+
+--------------------------------------------------------------------------------
+PART 3: HOW IT WAS TESTED & SAFE-FAILURE CASES
+--------------------------------------------------------------------------------
+
+1. AUTOMATED PYTEST SUITE (13/13 PASSED in 18.97s)
+   Command: pytest -v -p no:cacheprovider
+   - tests/test_rag_and_unknown_policy.py:
+       * Verifies ChromaDB + all-MiniLM-L6-v2 retrieves SOP-002 for duplicate
+         charge refunds and SOP-005 for delayed deliveries with real ms timing.
+       * Verifies out-of-scope / unrelated queries return "No verified SOP found.
+         Please consult a supervisor."
+   - tests/test_compliance_monitor.py:
+       * Verifies COMP-002 triggers on unverified refund promises, prevents
+         duplicate warnings on repeated turns, and auto-resolves once 2FA
+         factors (email + ZIP/last4) are provided.
+       * Verifies COMP-003 triggers CRITICAL escalation on refunds > $50 ($250).
+   - tests/test_event_processor_and_latency.py:
+       * Verifies Pydantic schema validation, chunk deduplication, 0 prior turns
+         reprocessed, real latency > 0 ms, async asyncio.Queue draining,
+         unknown-policy safe failure, and Gemini API failure safe-mode.
+   - tests/test_qa_evaluator.py:
+       * Verifies post-call summaries, missed verification detection, and
+         disposition codes (PENDING-COMPLIANCE, ESC-SUPERVISOR).
+   - tests/test_websocket_adapter.py:
+       * Runs a live local WebSocket server -> WebSocketSTTAdapter ->
+         EventDrivenCopilotProcessor round-trip.
+
+2. END-TO-END STREAMLIT UI TESTING (AppTest)
+   - Verified both views ("Agent Copilot" and "QA Supervisor") render cleanly
+     with zero exceptions when running "Run Demo", "End Call", and switching
+     views.
+   - Also verified ChromaDB NotFoundError self-healing (if .chroma_db is reset
+     while cached, SOPStore automatically rebuilds the collection and retries).
+
+3. SAFE-FAILURE CASES IN DETAIL
+   Case 1 - Bad / Unknown Policy Input:
+     * Input: "Can you refund me in Bitcoin for an expired hardware dongle
+       under HIPAA BAA?" (or unrelated query like "What is the weather in Tokyo?")
+     * Behavior: Similarity falls below 0.30 threshold (or hits out-of-scope
+       guard). Processor skips Gemini completely, sets status to "Requires human
+       review", and outputs "No verified SOP found. Please consult a supervisor."
+
+   Case 2 - Tool / API Error (Gemini API Outage / Timeout / Missing Key):
+     * Trigger: Sidebar "Simulate Gemini API Failure" checked, or Gemini API
+       raises 503/429/timeout (8.0s limit, 1 retry).
+     * Behavior: Processor catches the exception cleanly, marks turn
+       api_success=False, sets call status to "Failed", withholds unverified AI
+       advice ("[AI ANALYSIS FAILED - SAFE-FAILURE MODE]"), and still displays
+       the retrieved ChromaDB SOP steps and compliance rules so the agent can
+       handle the call safely or escalate.
+
+   Case 3 - Missing Identity Verification (Compliance Guard):
+     * Trigger: Customer asks for a refund without 2FA; Agent promises refund.
+     * Behavior: ComplianceMonitor fires CRITICAL COMP-002 mid-call and blocks
+       the premature action with a compliant 2FA verification script.
+================================================================================
